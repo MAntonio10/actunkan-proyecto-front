@@ -1,8 +1,7 @@
 'use client'
 
-import Image from 'next/image'
-
 import { CodigoQR } from '@/componentes/codigo_qr'
+import { LogosInstitucionales } from '@/componentes/logos_institucionales'
 import { fechaIsoEnGuatemala } from '@/lib/fecha_guatemala'
 import { esPagoPendiente } from '@/lib/utils_pagos'
 import type { TicketBackend } from '@/tipos'
@@ -26,9 +25,10 @@ import type { TicketBackend } from '@/tipos'
  * - **80 mm de ancho, no una hoja.** El pase del servidor mide 226,8 pt ≈ 80 mm
  *   porque va a una impresora térmica de tickets. Con `@page` de A4 saldría un
  *   pase diminuto en una esquina de una hoja.
- * - **Sin color ni fondos rellenos.** Una térmica es monocroma: un fondo de
- *   color sale como una mancha gris que se come el texto. Los estados se marcan
- *   con borde y mayúsculas, no con relleno.
+ * - **Negro puro, todo en negrita, sin líneas finas.** Una térmica no tiene
+ *   grises: los trama, y el texto gris o fino salía ilegible. Los logos van en
+ *   su versión de 1 bit. El único relleno es negro puro (la franja de ANULADO),
+ *   que sí imprime limpio.
  * - **El folio en monoespaciada**, como el original: cuando el lector de QR
  *   falla hay que teclearlo, y ahí una monoespaciada evita confundir caracteres.
  * - **Un pase por página.** Con guía sin carnet se emiten dos, y son dos
@@ -52,62 +52,71 @@ function Pase({ ticket, fecha }: { ticket: TicketBackend; fecha: string }) {
   const esGuia = ticket.tipoTicket === 'GUIA'
   const pagoPendiente = esPagoPendiente(ticket.estadoPago)
   const opcionPago = ticket.ticketPagos?.[0]
+  // Un solo total, como el PDF: su etiqueta dice el estado del cobro.
+  const etiquetaTotal = ticket.anulado
+    ? 'TICKET ANULADO'
+    : pagoPendiente
+      ? 'PAGO PENDIENTE'
+      : opcionPago
+        ? 'MONTO PAGADO'
+        : 'TOTAL A PAGAR'
 
   return (
     <article className="pase-hoja">
       <header className="pase-cabecera">
-        <div className="pase-logos">
-          <Image src="/Propeten.png" alt="ProPetén" width={120} height={120} />
-          <Image src="/actun.png" alt="Parque Regional Municipal Actún Kan" width={120} height={120} />
-        </div>
+        <LogosInstitucionales monocromo className="pase-logos" />
         <h1>ACTÚN KAN</h1>
         <h2>{esGuia ? 'PASE DE GUÍA' : 'PASE DE ACCESO'}</h2>
       </header>
 
       {/* Los estados van arriba: si el pase no sirve, eso es lo primero que
           tiene que ver quien lo recibe, no un detalle al pie. */}
-      {ticket.anulado && <p className="pase-estado">ANULADO · NO VÁLIDO</p>}
+      {ticket.anulado && <p className="pase-estado pase-estado-invertido">ANULADO · NO VÁLIDO</p>}
       {pagoPendiente && <p className="pase-estado">PENDIENTE · PAGO SIN CONFIRMAR</p>}
       {esGuia && <p className="pase-estado">GUÍA SIN CARNET</p>}
 
       <section className="pase-bloque">
-        <span className="pase-rotulo">{esGuia ? 'GUÍA' : 'TITULAR / GRUPO'}</span>
-        <p className="pase-titular">{ticket.nombre || ticket.guia?.nombre || '—'}</p>
-      </section>
-
-      <section className="pase-bloque">
-        <span className="pase-rotulo">DETALLE</span>
-        <Fila etiqueta="Atracción" valor={ticket.atraccion?.nombre} />
-        <Fila etiqueta="Origen" valor={ticket.origen?.nombre} />
-        <Fila etiqueta="País" valor={ticket.pais?.nombre} />
-        <Fila etiqueta="Personas" valor={esGuia ? '1 guía' : `${ticket.cantidadPersonas} Pax`} />
-        <Fila etiqueta="Fecha" valor={fecha} />
         <div className="pase-fila">
           <span>No. Ticket</span>
           <strong className="pase-folio">{ticket.numeroTicket}</strong>
         </div>
+        <Fila etiqueta="Atracción" valor={ticket.atraccion?.nombre?.toUpperCase()} />
+        <span className="pase-rotulo">{esGuia ? 'GUÍA' : 'TITULAR / GRUPO'}</span>
+        <p className="pase-titular">{ticket.nombre || ticket.guia?.nombre || '—'}</p>
+        <Fila etiqueta="Fecha" valor={fecha} />
+        <Fila etiqueta="Personas" valor={esGuia ? '1 Guía' : `${ticket.cantidadPersonas} Pax`} />
+        <Fila
+          etiqueta="Origen"
+          valor={[ticket.origen?.nombre, ticket.pais?.nombre].filter(Boolean).join(' · ')}
+        />
       </section>
 
+      {/* Desglose por categoría, como en el PDF. Las ventas sin conexión lo
+          traen del formulario; las del servidor, con el nombre incluido. */}
+      {!esGuia && (ticket.visitantePorTickets?.length ?? 0) > 0 && (
+        <section className="pase-bloque pase-detalle">
+          {ticket.visitantePorTickets!
+            .filter((v) => v.cantidad > 0)
+            .map((v) => (
+              <div className="pase-fila" key={v.idTipoVisitante}>
+                <span>
+                  {v.cantidad} × {v.tipoVisitantes?.nombre ?? 'Visitante'}
+                </span>
+                <strong>Q{parseFloat(v.subtotal).toFixed(2)}</strong>
+              </div>
+            ))}
+        </section>
+      )}
+
       <section className="pase-total">
-        <span>{esGuia ? 'TOTAL TICKET GUÍA' : 'TOTAL A PAGAR'}</span>
+        <span>{etiquetaTotal}</span>
         <strong>Q{parseFloat(ticket.montoTotal).toFixed(2)}</strong>
       </section>
-      {opcionPago && (
-        <p className="pase-pago">
-          Monto pagado: Q{parseFloat(opcionPago.monto).toFixed(2)}
-        </p>
-      )}
 
       <section className="pase-qr">
         {ticket.qr ? (
-          <>
-            <CodigoQR valor={ticket.qr} size={155} />
-            <span>
-              {pagoPendiente
-                ? 'INACTIVO HASTA CONFIRMAR EL PAGO'
-                : 'ESCANEE PARA VALIDAR TICKET'}
-            </span>
-          </>
+          // 112 px = 84 pt ≈ 30 mm, la misma medida que el PDF del servidor.
+          <CodigoQR valor={ticket.qr} size={112} />
         ) : (
           <span>Este ticket no incluye código QR.</span>
         )}

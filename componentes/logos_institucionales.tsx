@@ -20,6 +20,11 @@ interface Props {
   /** Prioriza la carga; úselo solo en el logo visible al entrar (login). */
   prioridad?: boolean
   className?: string
+  /**
+   * Versión de 1 bit para la impresora térmica: el color sale tramado en gris
+   * y los logos se ven borrosos. Las mismas imágenes usa el PDF del servidor.
+   */
+  monocromo?: boolean
 }
 
 /**
@@ -27,22 +32,29 @@ interface Props {
  * que administra) y Actún Kan (el parque). Van siempre juntos, por eso viven en
  * un componente compartido en vez de repetirse suelto en cada pantalla.
  */
-export function LogosInstitucionales({ tamano = 'md', prioridad = false, className }: Props) {
+export function LogosInstitucionales({
+  tamano = 'md',
+  prioridad = false,
+  className,
+  monocromo = false,
+}: Props) {
   const altura = ALTURA[tamano]
+  const sufijo = monocromo ? '-bn' : ''
 
   return (
     <div className={cn('flex items-center justify-center', SEPARACION[tamano], className)}>
       <Image
-        src="/Propeten.png"
+        src={`/Propeten${sufijo}.png`}
         alt="ProPetén"
         width={120}
         height={120}
         priority={prioridad}
         className={cn(altura, 'w-auto object-contain')}
       />
-      <span aria-hidden className={cn('w-px shrink-0 bg-border/70', altura)} />
+      {/* La raya fina entre logos no sobrevive a la térmica: en papel se omite. */}
+      {!monocromo && <span aria-hidden className={cn('w-px shrink-0 bg-border/70', altura)} />}
       <Image
-        src="/actun.png"
+        src={`/actun${sufijo}.png`}
         alt="Parque Regional Municipal Actún Kan"
         width={120}
         height={120}

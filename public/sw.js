@@ -15,7 +15,8 @@
  */
 
 // v10: borra los cachés de v9, que guardaron respuestas de la API por error.
-const VERSION = 'actunkan-v10'
+// v11: precachea los logos en blanco y negro del pase impreso.
+const VERSION = 'actunkan-v11'
 const CACHE_SHELL = `${VERSION}-shell`
 const CACHE_ESTATICOS = `${VERSION}-estaticos`
 const PAGINA_SIN_CONEXION = '/sin-conexion.html'
@@ -46,6 +47,10 @@ const OTROS_RECURSOS = [
   '/manifest.json',
   '/actun.png',
   '/Propeten.png',
+  // Versión en blanco y negro que lleva el pase impreso; sin ella, una venta
+  // sin conexión imprimiría el pase sin logos.
+  '/actun-bn.png',
+  '/Propeten-bn.png',
   // El fondo del sistema. Sin el, las pantallas sin conexion se ven con un
   // hueco de color plano donde el resto de la aplicacion tiene el mapa.
   '/fondo-sistema-1920.webp',

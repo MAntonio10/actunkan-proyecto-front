@@ -732,6 +732,15 @@ export function FormularioVisitanteCompleto({
           montoVisitantes: calculos.subtotalVisitantes,
           montoGuia: calculos.montoGuiaIndependiente,
           requiereTicketGuia: datosGuiaCalculados.requiereTicketSeparado,
+          desglose: calculos.desgloses
+            .filter((d) => d.cantidad > 0)
+            .map((d) => ({
+              idTipoVisitante: d.tipo.id,
+              cantidad: d.cantidad,
+              precioUnitario: d.precioUnitario.toFixed(2),
+              subtotal: d.subtotal.toFixed(2),
+              tipoVisitantes: { nombre: d.tipo.nombre },
+            })),
           // El guía se pasa completo para que el historial offline lo muestre.
           // En modo "nuevo" todavía no tiene id: lo asigna el backend al subir.
           guia:

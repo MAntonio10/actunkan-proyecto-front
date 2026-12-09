@@ -1103,6 +1103,8 @@ export interface VisitantePorTicket {
   cantidad: number
   precioUnitario: string
   subtotal: string
+  /** El backend lo incluye; la venta sin conexión lo copia del catálogo. */
+  tipoVisitantes?: { nombre: string }
 }
 
 export interface TicketPago {

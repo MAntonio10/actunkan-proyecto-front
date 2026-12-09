@@ -22,6 +22,7 @@ import type {
   VentaOffline,
   VentaPendienteLocal,
   DescartePendienteLocal,
+  VisitantePorTicket,
 } from '@/tipos'
 
 /**
@@ -87,6 +88,12 @@ export interface DatosEmisionOffline {
   /** El guía sin carnet genera su propio ticket y consume un segundo folio. */
   requiereTicketGuia: boolean
   /**
+   * Desglose por categoría con los precios cobrados, para que el pase impreso
+   * lo lleve igual que el PDF del servidor. Solo viaja en el ticket local:
+   * la venta que se sube no lo incluye (contrato cerrado, § 18.3).
+   */
+  desglose: VisitantePorTicket[]
+  /**
    * Guía acompañante, si lo hay. Se guarda en el ticket porque el historial lo
    * lee de ahí: sin esto, una venta con guía aparecía como "Sin guía" hasta que
    * el backend devolviera el ticket real.
@@ -127,6 +134,8 @@ function armarTicket(
     // Poblado en ambos tickets, igual que lo devuelve el backend: el del
     // visitante y el del guía muestran los mismos datos del acompañante.
     guia: datos.guia ?? null,
+    // El pase del guía no lleva desglose: es una sola persona.
+    visitantePorTickets: esGuia ? [] : datos.desglose,
     fechaCreacion: fechaEmision,
     fechaUso: null,
     anulado: false,
