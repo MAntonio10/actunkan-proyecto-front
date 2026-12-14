@@ -16,7 +16,7 @@
 
 // v10: borra los cachés de v9, que guardaron respuestas de la API por error.
 // v11: precachea los logos en blanco y negro del pase impreso.
-const VERSION = 'actunkan-v11'
+const VERSION = 'actunkan-v12'
 const CACHE_SHELL = `${VERSION}-shell`
 const CACHE_ESTATICOS = `${VERSION}-estaticos`
 const PAGINA_SIN_CONEXION = '/sin-conexion.html'

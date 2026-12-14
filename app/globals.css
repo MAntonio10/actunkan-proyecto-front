@@ -545,9 +545,12 @@
     font-size: 17pt;
   }
 
+  /* 14 mm + los 4 mm de `@page` = el mismo margen de corte del PDF
+     (`MARGEN_CORTE`): la térmica corta ~11 mm antes de lo último impreso. */
   .pase-qr {
     display: flex;
     justify-content: center;
+    padding-bottom: 14mm;
   }
 }
 
