@@ -291,6 +291,8 @@ Genera un código aleatorio de 6 dígitos con expiración de 15 minutos y lo env
 }
 ```
 
+* **503 Service Unavailable:** el correo no se pudo enviar (credenciales SMTP rechazadas, servidor de correo caído o SMTP sin configurar en producción). El código queda generado pero el usuario no lo recibió; puede volver a pedirlo.
+
 ---
 
 ### 1.4 `POST /auth/validar-codigo-restablecimiento` (Público)
@@ -1550,8 +1552,8 @@ Atracciones, orígenes, países, tipos y formas de pago **no tienen CRUD propio*
   "paises": [{ "id": 59, "nombre": "España", "codigoIso": "ESP" }],
   "tiposVisitante": [
     { "id": 1, "codigo": "adulto", "nombre": "Adulto" },
-    { "id": 2, "codigo": "nino", "nombre": "Niño (7 años o más)" },
-    { "id": 3, "codigo": "nino_menor", "nombre": "Niño menor de 7 años" },
+    { "id": 2, "codigo": "nino", "nombre": "Niño (6 años o más)" },
+    { "id": 3, "codigo": "nino_menor", "nombre": "Niño menor de 5 años" },
     { "id": 4, "codigo": "centro_educativo", "nombre": "Centro educativo (nivel primario)" }
   ],
   "tiposRecorrido": [{ "id": 1, "codigo": "corto", "nombre": "Recorrido corto (~45 minutos)" }],

@@ -391,8 +391,8 @@ export const ATRACCIONES_VISITANTE: { valor: AtraccionVisitante; etiqueta: strin
 
 export const CATEGORIAS_VISITANTE: { valor: CategoriaVisitante; etiqueta: string; descripcion: string }[] = [
   { valor: 'adulto', etiqueta: 'Adulto', descripcion: 'Mayor de edad' },
-  { valor: 'nino', etiqueta: 'Niño (7 años o más)', descripcion: 'Tarifa infantil' },
-  { valor: 'nino_menor', etiqueta: 'Niño (Menor de 7 años)', descripcion: 'Entrada gratuita (Q0.00)' },
+  { valor: 'nino', etiqueta: 'Niño (6 años o más)', descripcion: 'Tarifa infantil' },
+  { valor: 'nino_menor', etiqueta: 'Niño menor de 5 años', descripcion: 'Entrada gratuita (Q0.00)' },
   { valor: 'centro_educativo', etiqueta: 'Centro Educativo', descripcion: 'Nivel primario' },
 ]
 
