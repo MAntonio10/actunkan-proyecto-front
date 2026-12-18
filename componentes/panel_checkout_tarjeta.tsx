@@ -9,7 +9,9 @@ import {
   AlertTriangle,
   CreditCard,
   Send,
+  QrCode,
 } from 'lucide-react'
+import { CodigoQR } from '@/componentes/codigo_qr'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -57,6 +59,7 @@ export function PanelCheckoutTarjeta({
 }: PanelCheckoutTarjetaProps) {
   const [copiado, setCopiado] = useState(false)
   const [modalCorreo, setModalCorreo] = useState(false)
+  const [modalQr, setModalQr] = useState(false)
   const [correo, setCorreo] = useState('')
   const [enviando, setEnviando] = useState(false)
 
@@ -174,8 +177,20 @@ export function PanelCheckoutTarjeta({
           </div>
         </div>
 
+        {/* QR en pantalla: el visitante lo escanea con su teléfono y paga ahí
+            mismo, sin tener que dar su número ni su correo. */}
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => setModalQr(true)}
+          className="w-full h-10 text-sm font-semibold gap-2 cursor-pointer"
+        >
+          <QrCode className="h-4 w-4" />
+          <span>Mostrar QR del link de pago</span>
+        </Button>
+
         {/* Botones de acción rápida: WhatsApp, Correo, Abrir */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {/* WhatsApp */}
           <Button
             type="button"
@@ -233,6 +248,54 @@ export function PanelCheckoutTarjeta({
           </Button>
         </div>
       </CardContent>
+
+      {/* QR del enlace de pago */}
+      <Dialog open={modalQr} onOpenChange={setModalQr}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <QrCode className="h-4 w-4 text-primary" />
+              Escanee para pagar con tarjeta
+            </DialogTitle>
+            <DialogDescription>
+              Pida al visitante que apunte la cámara de su teléfono al código y
+              complete el pago en la página que se abre.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col items-center gap-3">
+            {/* Fondo blanco y margen propios: el lector necesita contraste y una
+                zona libre alrededor, y el QR se dibuja sin margen. */}
+            <div className="max-w-full rounded-xl bg-white p-4 shadow-sm ring-1 ring-border [&_svg]:h-auto [&_svg]:max-w-full">
+              <CodigoQR valor={checkoutUrl} size={240} />
+            </div>
+            {(numeroTicket || montoStr) && (
+              <div className="text-center text-sm">
+                {montoStr && (
+                  <p className="text-2xl font-bold tabular-nums text-foreground">{montoStr}</p>
+                )}
+                {numeroTicket && (
+                  <p className="text-muted-foreground">Folio {numeroTicket}</p>
+                )}
+              </div>
+            )}
+            <p className="text-center text-[11px] text-muted-foreground">
+              El pase queda válido en cuanto la pasarela confirma el pago.
+            </p>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModalQr(false)}
+              className="w-full cursor-pointer"
+            >
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Envío por correo */}
       <Dialog

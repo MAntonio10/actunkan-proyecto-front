@@ -13,7 +13,6 @@ import {
   KeyRound,
   ArrowLeft,
   Mail,
-  CheckCircle2,
   RefreshCw,
   Lock,
   CloudOff,
@@ -82,9 +81,6 @@ export default function AutenticacionPage() {
   
   const [mostrarNuevaContrasena, setMostrarNuevaContrasena] = useState(false);
   const [mostrarConfirmarContrasena, setMostrarConfirmarContrasena] = useState(false);
-  
-  const [validandoCodigo, setValidandoCodigo] = useState(false);
-  const [codigoEsValido, setCodigoEsValido] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!cargando && estaAutenticado) {
@@ -186,7 +182,6 @@ export default function AutenticacionPage() {
         description: res.mensaje || `Se ha enviado un código a ${datos.correo}`,
       });
       formRestablecer.setValue("correo", datos.correo);
-      setCodigoEsValido(null);
       setVista("restablecer");
     } catch (err: unknown) {
       const mensaje = err instanceof Error ? err.message : "Error al enviar código";
@@ -195,41 +190,6 @@ export default function AutenticacionPage() {
       });
     } finally {
       setEnviando(false);
-    }
-  };
-
-  // Validar código manualmente
-  const handleValidarCodigo = async () => {
-    const correo = formRestablecer.getValues("correo");
-    const codigo = formRestablecer.getValues("codigo");
-
-    if (!correo || !codigo || codigo.length !== 6) {
-      toast.error("Ingrese correo y un código válido de 6 dígitos");
-      return;
-    }
-
-    setValidandoCodigo(true);
-    try {
-      const res = await api.auth.validarCodigoRestablecimiento(correo, codigo);
-      if (res.valido) {
-        setCodigoEsValido(true);
-        toast.success("Código válido", {
-          description: res.mensaje || "El código ingresado es correcto.",
-        });
-      } else {
-        setCodigoEsValido(false);
-        toast.error("Código inválido", {
-          description: res.mensaje || "El código es incorrecto o ha expirado.",
-        });
-      }
-    } catch (err: unknown) {
-      setCodigoEsValido(false);
-      const mensaje = err instanceof Error ? err.message : "Error al validar el código";
-      toast.error("Código inválido o expirado", {
-        description: mensaje,
-      });
-    } finally {
-      setValidandoCodigo(false);
     }
   };
 
@@ -268,7 +228,6 @@ export default function AutenticacionPage() {
       toast.success("Código reenviado", {
         description: res.mensaje || `Se ha enviado un nuevo código a ${correo}`,
       });
-      setCodigoEsValido(null);
     } catch (err: unknown) {
       const mensaje = err instanceof Error ? err.message : "Error al reenviar código";
       toast.error("Error al reenviar código", {
@@ -592,44 +551,24 @@ export default function AutenticacionPage() {
 
                 {/* Código de Verificación */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label
-                      htmlFor="codigo"
-                      className="text-xs uppercase tracking-wider text-muted-foreground"
-                    >
-                      Código de 6 dígitos
-                    </Label>
-                    <button
-                      type="button"
-                      onClick={handleValidarCodigo}
-                      disabled={validandoCodigo}
-                      className="text-xs text-primary hover:underline font-medium flex items-center gap-1 cursor-pointer"
-                    >
-                      {validandoCodigo ? (
-                        <Spinner className="h-3 w-3" />
-                      ) : (
-                        <CheckCircle2 className="h-3 w-3" />
-                      )}
-                      Verificar código
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <Input
-                      id="codigo"
-                      type="text"
-                      maxLength={6}
-                      placeholder="123456"
-                      className="bg-muted/50 border-border/50 h-11 text-center text-lg tracking-[0.3em] font-mono"
-                      {...formRestablecer.register("codigo")}
-                      onChange={(e) => {
-                        formRestablecer.setValue("codigo", e.target.value);
-                        setCodigoEsValido(null);
-                      }}
-                    />
-                    {codigoEsValido === true && (
-                      <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-500" />
-                    )}
-                  </div>
+                  <Label
+                    htmlFor="codigo"
+                    className="text-xs uppercase tracking-wider text-muted-foreground"
+                  >
+                    Código de 6 dígitos
+                  </Label>
+                  {/* No hay botón para verificarlo aparte: el servidor revisa el
+                      código al restablecer y responde si es incorrecto o venció. */}
+                  <Input
+                    id="codigo"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    className="bg-muted/50 border-border/50 h-11 text-center text-lg tracking-[0.3em] font-mono"
+                    {...formRestablecer.register("codigo")}
+                  />
                   {formRestablecer.formState.errors.codigo && (
                     <p className="text-xs text-destructive">
                       {formRestablecer.formState.errors.codigo.message}
