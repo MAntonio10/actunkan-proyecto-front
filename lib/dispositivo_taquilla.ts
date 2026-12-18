@@ -144,7 +144,6 @@ export async function asegurarDispositivoRegistrado(
   })
 
   const delServidor = dispositivo.ultimoCorrelativo ?? 0
-  const local = identidad.ultimoCorrelativo
 
   /*
    * El correlativo se queda con el MAYOR de los dos, nunca con el del servidor a
@@ -166,16 +165,44 @@ export async function asegurarDispositivoRegistrado(
    * tocan; del lado del servidor hay pruebas que lo fijan. Si algún día pudiera
    * bajar, este `Math.max` deja de alcanzar y hay que repensarlo acá.
    */
-  const confirmada: IdentidadDispositivo = {
-    ...identidad,
-    serie: dispositivo.serie,
-    ultimoCorrelativo: Math.max(local, delServidor),
-    // Igual que el conteo propio: el mayor de los dos. Lo local va adelante
-    // mientras haya ventas sin subir.
-    correlativos: fusionarCorrelativos(identidad.correlativos, dispositivo.correlativos),
-    revocado: !!dispositivo.revocado,
-  }
-  await db.identidadDispositivo.put(confirmada)
+  /*
+   * Los números oficiales por serie sí se toman del servidor tal cual cuando la
+   * taquilla no tiene ventas que él desconozca. Solo esas ventas pueden dejar el
+   * contador local legítimamente adelante: todo lo demás que se anotó salió de
+   * folios que el servidor ya emitió. Si aun así lo local va adelante, es que la
+   * base se limpió y las series volvieron a empezar; con el `Math.max` la tablet
+   * seguiría imprimiendo los números viejos y el servidor los aceptaría, saltando
+   * la serie. Una anulada cuenta como venta desconocida a propósito: su folio no
+   * se reutiliza nunca, porque el visitante puede conservar el impreso.
+   *
+   * Se lee y escribe en una transacción para que una venta sin conexión no
+   * reserve un número entre el conteo y la escritura.
+   */
+  const confirmada = await db.transaction(
+    'rw',
+    db.identidadDispositivo,
+    db.ventasPendientes,
+    async () => {
+      const actual = (await db.identidadDispositivo.get('actual')) ?? identidad
+      const ventasSinRendir = await db.ventasPendientes
+        .where('estado')
+        .notEqual('sincronizada')
+        .count()
+
+      const nueva: IdentidadDispositivo = {
+        ...actual,
+        serie: dispositivo.serie,
+        ultimoCorrelativo: Math.max(actual.ultimoCorrelativo, delServidor),
+        correlativos:
+          ventasSinRendir === 0
+            ? { ...(dispositivo.correlativos ?? {}) }
+            : fusionarCorrelativos(actual.correlativos, dispositivo.correlativos),
+        revocado: !!dispositivo.revocado,
+      }
+      await db.identidadDispositivo.put(nueva)
+      return nueva
+    },
+  )
 
   // La caja viaja aparte y NO se guarda en la identidad: la identidad es
   // permanente y la caja cambia cada turno. Mezclarlas dejaría una caja vieja
