@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Plus,
   Search,
-  MoreVertical,
   Pencil,
   Trash2,
   UserCheck,
@@ -60,13 +59,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import {
   Select,
   SelectContent,
@@ -81,6 +74,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
 import { useAutenticacion, ACCESO_TEMPORAL_DEV } from '@/contexto/contexto_autenticacion'
 import { RutaProtegida } from '@/componentes/ruta_protegida'
+import { MenuAcciones } from '@/componentes/menu_acciones'
 import { Paginador } from '@/componentes/paginador'
 import { TarjetaEstadistica } from '@/componentes/tarjeta_estadistica'
 import {
@@ -163,6 +157,7 @@ const DESCRIPCION_MODULO: Record<string, string> = {
   actividadesparque: 'Publicaciones de actividades del parque y los sectores donde ocurren.',
   reportes: 'Reportes y gráficas del parque, con descarga en PDF y Excel.',
   bitacora: 'Registro de auditoría: quién hizo qué y cuándo.',
+  configuracion: 'Correlativos de los tickets y cambio de contraseñas del personal.',
 }
 
 /**
@@ -178,6 +173,13 @@ const DESCRIPCION_ACCION: Record<string, string> = {
   editar: 'Modificar registros que ya existen.',
   anular: 'Dar de baja registros. No los borra: quedan marcados como anulados y siguen en el historial.',
   exportar: 'Descargar la información en PDF o Excel.',
+  cambiarcontrasena:
+    'Cambiar la contraseña de cualquier usuario, incluida la propia, sin el código por correo. Concédalo solo a personal de confianza: permite entrar con la cuenta de otra persona.',
+}
+
+/** Cómo se lee una acción cuyo nombre en el backend es un identificador compuesto. */
+const ETIQUETA_ACCION: Record<string, string> = {
+  CambiarContrasena: 'Cambiar contraseñas',
 }
 
 /**
@@ -1176,13 +1178,7 @@ export default function ModuloUsuariosHubPage() {
 
                               {/* MENÚ DE ACCIONES */}
                               {(puedeEditarUsuarios || puedeAnularUsuarios) && (
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-8 sm:w-8">
-                                      <MoreVertical className="h-4 w-4" />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="w-48">
+                                <MenuAcciones etiqueta={`Acciones de ${u.nombre}`}>
                                     {puedeEditarUsuarios && (
                                       <>
                                         <DropdownMenuItem onClick={() => handleAbrirEditarUsuario(u)}>
@@ -1226,8 +1222,7 @@ export default function ModuloUsuariosHubPage() {
                                         </>
                                       )
                                     )}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
+                                </MenuAcciones>
                               )}
                             </div>
 
@@ -1360,7 +1355,38 @@ export default function ModuloUsuariosHubPage() {
                                 {p.descripcion || 'Sin descripción'}
                               </p>
                             </div>
-                            <div className="flex items-center gap-1">
+                            {/* En móvil, dentro del menú: a la vista se tocaban
+                                sin querer al deslizar la lista. */}
+                            {(puedeEditarPuestos || puedeAnularPuestos) && (
+                              <MenuAcciones etiqueta={`Acciones de ${p.nombre}`} className="md:hidden">
+                                {puedeEditarPuestos && (
+                                  <DropdownMenuItem onClick={() => handleAbrirEditarPuesto(p)}>
+                                    <Pencil className="mr-2 h-4 w-4 text-blue-500" />
+                                    Editar puesto
+                                  </DropdownMenuItem>
+                                )}
+                                {p.anulado ? (
+                                  <DropdownMenuItem
+                                    onClick={() => handleActivarPuesto(p)}
+                                    className="text-emerald-600 focus:text-emerald-600"
+                                  >
+                                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                                    Reactivar puesto
+                                  </DropdownMenuItem>
+                                ) : (
+                                  puedeAnularPuestos && (
+                                    <DropdownMenuItem
+                                      onClick={() => setPuestoAnular(p)}
+                                      className="text-destructive focus:text-destructive"
+                                    >
+                                      <Trash2 className="mr-2 h-4 w-4" />
+                                      Anular puesto
+                                    </DropdownMenuItem>
+                                  )
+                                )}
+                              </MenuAcciones>
+                            )}
+                            <div className="hidden md:flex items-center gap-1">
                               {puedeEditarPuestos && (
                                 <Button
                                   variant="ghost"
@@ -1725,7 +1751,7 @@ export default function ModuloUsuariosHubPage() {
                                   >
                                     <div className="flex flex-col gap-1 min-w-0">
                                       <div className="flex items-center gap-2">
-                                        <span className="capitalize">{nombreAccion}</span>
+                                        <span className="first-letter:uppercase">{ETIQUETA_ACCION[nombreAccion] ?? nombreAccion}</span>
                                         {esVer && (
                                           <Badge variant="secondary" className="text-[9px] px-1 py-0 h-4">
                                             Requerido

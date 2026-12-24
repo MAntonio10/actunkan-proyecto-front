@@ -110,7 +110,7 @@ export const MODULOS_BACKEND: Record<string, ItemModulo> = {
     id: 'configuracion',
     nombre: 'Ajustes',
     nombreLargo: 'Configuración y Ajustes',
-    descripcion: 'Correlativos de los tickets',
+    descripcion: 'Correlativos y contraseñas',
     icono: Settings,
     iconoDesktop: Settings,
     ruta: '/configuracion',

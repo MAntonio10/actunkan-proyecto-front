@@ -173,6 +173,8 @@ Aquí decía que `Donaciones`, `Sincronizacion`, `Reportes` y `ActividadesParque
 - **Configuración (`/configuracion`, módulo `Configuracion`):**
   - `GET /configuracion/correlativos` (`Ver`): `[{ serie, ultimoNumero, siguiente }]`.
   - `PATCH /configuracion/correlativos` (`Editar`): `{ serie: 'ERC'|'ERL'|'NRC'|'NRL', inicio }`. `inicio` es el número del próximo ticket y debe ser `>= siguiente`; un número menor responde `400` (repetiría folios).
+  - `GET /configuracion/usuarios` (`CambiarContrasena`): usuarios activos, `[{ id, nombre, correo }]`.
+  - `PATCH /configuracion/usuarios/:id/contrasena` (`CambiarContrasena`): `{ contrasena }` (mínimo 6). Cambia la contraseña de cualquier usuario activo, incluida la propia, y cierra todas sus sesiones. Responde `{ id, sesionesCerradas }`; `404` si no existe, `400` si está anulado. `PATCH /usuarios/:id` ya **no** acepta `contrasena`.
 
 ## Novedades en Tickets
 - **Módulo de emisión completo:** `/tickets` (catálogos, emisión, historial con métricas y validación de QR en taquilla) y `/tarifas` con vigencia histórica.

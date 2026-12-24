@@ -1068,6 +1068,13 @@ export interface TarifaBackend {
   precio: string
 }
 
+/** Usuario activo al que se le puede cambiar la contraseña (`GET /configuracion/usuarios`). */
+export interface UsuarioParaContrasena {
+  id: number
+  nombre: string
+  correo: string
+}
+
 /** Contador de una serie de folios de las cuevas (`GET /configuracion/correlativos`). */
 export interface CorrelativoSerie {
   serie: 'ERC' | 'ERL' | 'NRC' | 'NRL'

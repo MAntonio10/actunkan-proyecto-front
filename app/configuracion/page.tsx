@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Hash } from 'lucide-react'
+import { Hash, KeyRound } from 'lucide-react'
 import { BarraNavegacionSuperior } from '@/componentes/barra_navegacion_superior'
+import { CambioContrasena } from '@/componentes/cambio_contrasena'
 import { RutaProtegida } from '@/componentes/ruta_protegida'
 import { useAutenticacion } from '@/contexto/contexto_autenticacion'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import type { CorrelativoSerie } from '@/tipos'
 
@@ -26,6 +28,7 @@ const folio = (serie: string, numero: number) => `${serie}-${String(numero).padS
 export default function ConfiguracionPage() {
   const { puedeAccion } = useAutenticacion()
   const puedeEditar = puedeAccion('Configuracion', 'Editar')
+  const puedeCambiarContrasena = puedeAccion('Configuracion', 'CambiarContrasena')
   const [series, setSeries] = useState<CorrelativoSerie[] | null>(null)
   const [valores, setValores] = useState<Record<string, string>>({})
   const [guardando, setGuardando] = useState<string | null>(null)
@@ -89,75 +92,98 @@ export default function ConfiguracionPage() {
             </div>
           </div>
 
-          <Card className="bg-card border-border/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Hash className="h-5 w-5 text-primary" />
-                Correlativos de tickets (Cuevas)
-              </CardTitle>
-              <CardDescription>
-                Defina desde qué número continúa cada serie. Una vez fijado, no se puede volver a un
-                número menor: eso repetiría folios ya emitidos.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {!series ? (
-                <div className="flex justify-center py-8">
-                  <Spinner className="h-6 w-6 text-primary" />
-                </div>
-              ) : (
-                <div className="divide-y divide-border/50">
-                  {series.map((s) => (
-                    <div
-                      key={s.serie}
-                      className="py-4 flex flex-col sm:flex-row sm:items-end gap-3 justify-between"
-                    >
-                      <div>
-                        <p className="font-semibold">
-                          {s.serie} <span className="font-normal text-muted-foreground">· {NOMBRE_SERIE[s.serie]}</span>
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Próximo ticket:{' '}
-                          <span className="font-mono font-semibold text-foreground">
-                            {folio(s.serie, s.siguiente)}
-                          </span>
-                        </p>
-                      </div>
-                      {puedeEditar && (
-                        <div className="flex items-end gap-2">
-                          <div className="space-y-1">
-                            <Label htmlFor={`inicio-${s.serie}`} className="text-xs text-muted-foreground">
-                              Nuevo número inicial
-                            </Label>
-                            <Input
-                              id={`inicio-${s.serie}`}
-                              type="number"
-                              inputMode="numeric"
-                              min={s.siguiente}
-                              step={1}
-                              placeholder={String(s.siguiente)}
-                              value={valores[s.serie] ?? ''}
-                              onChange={(e) => setValores((prev) => ({ ...prev, [s.serie]: e.target.value }))}
-                              className="w-32"
-                            />
-                          </div>
-                          <Button
-                            type="button"
-                            onClick={() => guardar(s)}
-                            disabled={!valores[s.serie] || guardando !== null}
-                            className="cursor-pointer"
-                          >
-                            {guardando === s.serie && <Spinner className="mr-1.5 h-4 w-4" />}
-                            Guardar
-                          </Button>
-                        </div>
-                      )}
+          <Tabs defaultValue="correlativos" className="gap-4">
+            {puedeCambiarContrasena && (
+              <TabsList className="w-full sm:w-fit">
+                <TabsTrigger value="correlativos" className="gap-2 px-4 py-2">
+                  <Hash className="h-4 w-4" />
+                  Correlativos
+                </TabsTrigger>
+                <TabsTrigger value="contrasenas" className="gap-2 px-4 py-2">
+                  <KeyRound className="h-4 w-4" />
+                  Contraseñas
+                </TabsTrigger>
+              </TabsList>
+            )}
+
+            <TabsContent value="correlativos">
+              <Card className="bg-card border-border/50">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Hash className="h-5 w-5 text-primary" />
+                    Correlativos de tickets (Cuevas)
+                  </CardTitle>
+                  <CardDescription>
+                    Defina desde qué número continúa cada serie. Una vez fijado, no se puede volver a un
+                    número menor: eso repetiría folios ya emitidos.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {!series ? (
+                    <div className="flex justify-center py-8">
+                      <Spinner className="h-6 w-6 text-primary" />
                     </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                  ) : (
+                    <div className="divide-y divide-border/50">
+                      {series.map((s) => (
+                        <div
+                          key={s.serie}
+                          className="py-4 flex flex-col sm:flex-row sm:items-end gap-3 justify-between"
+                        >
+                          <div>
+                            <p className="font-semibold">
+                              {s.serie} <span className="font-normal text-muted-foreground">· {NOMBRE_SERIE[s.serie]}</span>
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              Próximo ticket:{' '}
+                              <span className="font-mono font-semibold text-foreground">
+                                {folio(s.serie, s.siguiente)}
+                              </span>
+                            </p>
+                          </div>
+                          {puedeEditar && (
+                            <div className="flex items-end gap-2">
+                              <div className="space-y-1">
+                                <Label htmlFor={`inicio-${s.serie}`} className="text-xs text-muted-foreground">
+                                  Nuevo número inicial
+                                </Label>
+                                <Input
+                                  id={`inicio-${s.serie}`}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={s.siguiente}
+                                  step={1}
+                                  placeholder={String(s.siguiente)}
+                                  value={valores[s.serie] ?? ''}
+                                  onChange={(e) => setValores((prev) => ({ ...prev, [s.serie]: e.target.value }))}
+                                  className="w-32"
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                onClick={() => guardar(s)}
+                                disabled={!valores[s.serie] || guardando !== null}
+                                className="cursor-pointer"
+                              >
+                                {guardando === s.serie && <Spinner className="mr-1.5 h-4 w-4" />}
+                                Guardar
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {puedeCambiarContrasena && (
+              <TabsContent value="contrasenas">
+                <CambioContrasena />
+              </TabsContent>
+            )}
+          </Tabs>
         </main>
       </div>
     </RutaProtegida>

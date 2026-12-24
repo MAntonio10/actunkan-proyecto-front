@@ -21,6 +21,7 @@ import {
   FiltrosTickets,
   TarifaBackend,
   CorrelativoSerie,
+  UsuarioParaContrasena,
   RespuestaHistorialTarifas,
   GuiaBackend,
   RespuestaGuias,
@@ -939,6 +940,12 @@ export const api = {
       request<CorrelativoSerie>('/configuracion/correlativos', {
         method: 'PATCH',
         body: JSON.stringify(data),
+      }),
+    getUsuarios: () => request<UsuarioParaContrasena[]>('/configuracion/usuarios'),
+    cambiarContrasena: (id: number, contrasena: string) =>
+      request<{ id: number; sesionesCerradas: number }>(`/configuracion/usuarios/${id}/contrasena`, {
+        method: 'PATCH',
+        body: JSON.stringify({ contrasena }),
       }),
   },
 
