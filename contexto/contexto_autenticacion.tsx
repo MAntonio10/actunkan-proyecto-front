@@ -30,6 +30,7 @@ import {
 } from '@/lib/sesion_offline'
 import {
   iniciarSincronizacionAutomatica,
+  sincronizar,
   suscribirSincronizacion,
 } from '@/lib/sincronizador_tickets'
 
@@ -184,6 +185,9 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
       // inicio de sesión por esto.
       console.warn('No se pudo preparar el acceso sin conexión:', error)
     }
+
+    // Lo que quedó en cola mientras no había sesión sube ahora.
+    void sincronizar()
 
     // Registrar en auditoría local
     const registro: RegistroAuditoria = {

@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 
-import { api, esErrorDeRed, hayConexion , ApiError } from '@/lib/api'
+import { api, esErrorDeRed, hayConexion, obtenerToken, ApiError } from '@/lib/api'
 import { db } from '@/lib/db_tickets'
 import { contextoOfflineActual, encolarDescartes } from '@/lib/emision_offline'
 import { identidadActual, registrarFoliosOficiales } from '@/lib/dispositivo_taquilla'
@@ -340,6 +340,14 @@ export async function sincronizar(opciones: { forzar?: boolean } = {}): Promise<
   if (sincronizando) return notificarYDevolver()
   if (!opciones.forzar && !modoAutomatico()) return notificarYDevolver()
   if (!hayConexion()) return notificarYDevolver()
+  // Sin sesión la cola espera intacta: intentarlo gastaría los intentos de sellos
+  // y descartes. No se renueva con el refresh token que restaura el acceso sin
+  // conexión: suele estar ya rotado y el backend lo toma por robo, cerrando todas
+  // las sesiones del usuario. `iniciarSesion` vuelve a llamar acá.
+  if (!obtenerToken()) {
+    ultimoError = 'Inicie sesión con internet para subir la recaudación pendiente.'
+    return notificarYDevolver()
+  }
 
   sincronizando = true
   ultimoError = null

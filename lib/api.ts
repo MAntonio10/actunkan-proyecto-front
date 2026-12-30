@@ -288,6 +288,12 @@ function refrescarTokensUnaVez(): Promise<string | null> {
   return refrescoEnCurso
 }
 
+/** Recarga hacia el login. Estando ya ahí no hace nada: volver a cargarlo
+ *  repetía la petición que trajo hasta acá y dejaba la página en bucle. */
+function irAlLogin(): void {
+  if (window.location.pathname !== '/login') window.location.replace('/login')
+}
+
 async function ejecutar(
   endpoint: string,
   options: RequestInit,
@@ -338,7 +344,7 @@ async function ejecutarConAuth(endpoint: string, options: RequestInit = {}): Pro
     if (!hayConexion()) {
       throw new ErrorDeRed()
     }
-    window.location.replace('/login')
+    irAlLogin()
     // Lanzar error silencioso para cortar la ejecución sin mostrar toast
     throw new ApiError('Sesión no activa', 401)
   }
@@ -378,7 +384,7 @@ async function ejecutarConAuth(endpoint: string, options: RequestInit = {}): Pro
       // ya cobrado sin forma de llegar nunca al sistema.
       if (!esSoloSincronizacion()) {
         limpiarSesionLocal()
-        window.location.replace('/login')
+        irAlLogin()
       }
     }
 
